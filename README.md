@@ -18,6 +18,9 @@ On the **PC**:
 sudo apt update
 sudo apt install build-essential gcc-multilib g++-multilib git gawk gettext flex bison libncurses-dev libssl-dev zlib1g-dev libelf-dev rsync unzip wget curl file patch python3 python3-tk xz-utils minicom dnsmasq-base
 mkdir -p ~/Dlink-linux/tftp ~/Dlink-linux/app-share
+git clone https://github.com/SadraMinakar/DSL-2730U-Linux.git
+mv DSL-2730U-Linux routerdesk
+cp -r $HOME/routerdesk $HOME/Dlink-linux
 ```
 
 OpenWrt 19.07 expects Python 2 for some host tools. If Python 2.7 is not already installed in the private prefix below, build it from the official source. Use it only for this legacy build, not for internet-facing services. Do not change `/usr/bin/python`.
@@ -58,7 +61,23 @@ make -j2 V=s > "$HOME/Dlink-linux/openwrt-first-build.log" 2>&1
 
 Check that the config has `CONFIG_TARGET_brcm63xx=y`, `CONFIG_TARGET_brcm63xx_generic=y`, the `96328avng-generic` device, and `CONFIG_TARGET_ROOTFS_INITRAMFS=y`. The first build takes time and populates the cross-toolchain and kernel source. **Do not boot its unguarded image.** If this step fails, use the log to fix the first build error; do not use `FORCE=1` to skip prerequisites.
 
-One compatibility issue reproduced on Mint: the bundled CMake 3.15.1 can fail to compile `Source/cmServerProtocol.h` with newer GCC because a fixed-width integer type is not declared. If the error points there, add `#include <cstdint>` near the other includes in the extracted header under `build_dir/host/cmake-3.15.1/Source/`, then rerun the build. A clean/re-extract discards that local fix. Modern host versions may have other compatibility differences; this guide is not a build guarantee for every distro.
+### Troubleshooting the first kernel build: CMake fails at `cmWorkerPool.cxx.o`
+
+On Linux, the first OpenWrt build can stop while compiling the bundled CMake 3.15.1 (around 71% of **CMake's** build), with errors around `std::int64_t` or `ExitStatus` and a failing `cmWorkerPool.cxx.o` target. This is a host compiler compatibility issue. The following fix was confirmed on my own system.
+
+**On your system**, patch the already-extracted header:
+
+```bash
+sed -i 's/^#include <stdint\.h>$/#include <cstdint>/' "$HOME/Dlink-linux/openwrt-19.07/build_dir/host/cmake-3.15.1/Source/cmWorkerPool.h"
+```
+
+Resume the first build **without running `make clean`**. This preserves compiled files and writes a separate log:
+
+```bash
+cd "$HOME/Dlink-linux/openwrt-19.07" && PATH="$HOME/Dlink-linux/host-tools/python2/bin:$PATH" make -j2 V=s > "$HOME/Dlink-linux/openwrt-resume.log" 2>&1
+```
+
+If the diagnostic points to a different header: the bundled CMake 3.15.1 can fail to compile `Source/cmServerProtocol.h` with newer GCC because a fixed-width integer type is not declared. If the error points there, add `#include <cstdint>` near the other includes in the extracted header under `build_dir/host/cmake-3.15.1/Source/`, then rerun the build. A clean/re-extract discards that local fix. Modern host versions may have other compatibility differences; this guide is not a build guarantee for every distro.
 
 After the kernel sources are present, run the project's guard script **on the PC**:
 
