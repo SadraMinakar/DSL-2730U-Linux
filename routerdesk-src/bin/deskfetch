@@ -1,0 +1,50 @@
+#!/bin/sh
+# BusyBox-compatible, local-only system info. No packages or network access.
+esc=$(printf '\033')
+c="${esc}[36m" g="${esc}[32m" d="${esc}[0m"
+os=OpenWrt
+if [ -r /etc/openwrt_release ]; then
+    os=$(sed -n "s/^DISTRIB_DESCRIPTION='\(.*\)'/\1/p" /etc/openwrt_release)
+fi
+[ -n "$os" ] || os=OpenWrt
+board=$(cat /tmp/sysinfo/model 2>/dev/null)
+[ -n "$board" ] || board='DSL-2730U C1'
+cpu=$(awk -F: '/^cpu model|^model name/ {sub(/^[ \t]+/, "", $2); print $2; exit}' /proc/cpuinfo)
+[ -n "$cpu" ] || cpu=$(uname -m)
+clock='320 MHz (nominal, not measured)'
+for f in /sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_cur_freq /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq; do
+    [ -r "$f" ] || continue
+    read -r khz < "$f" || continue
+    case "$khz" in ''|*[!0-9]*|0) continue ;; esac
+    label='driver-reported'
+    [ "${f##*/}" != scaling_cur_freq ] || label='driver estimate'
+    clock=$(awk -v k="$khz" -v l="$label" 'BEGIN {printf "%.1f MHz (%s)", k/1000, l}')
+    break
+done
+temp='Not exposed (no readable CPU sensor)'
+for zone in /sys/class/thermal/thermal_zone*; do
+    [ -r "$zone/type" ] && [ -r "$zone/temp" ] || continue
+    read -r kind < "$zone/type" || continue
+    case "$kind" in *cpu*|*CPU*) ;; *) continue ;; esac
+    read -r raw < "$zone/temp" || continue
+    value=$(awk -v t="$raw" 'BEGIN {if(t ~ /^-?[0-9]+$/ && t >= -40000 && t <= 150000) printf "%.1f C", t/1000}')
+    [ -n "$value" ] || continue
+    temp="$value ($kind)"
+    break
+done
+uptime=$(awk '{m=int($1/60); printf "%dh %02dm", int(m/60), m%60}' /proc/uptime)
+ram=$(awk '/^MemTotal:/ {t=$2} /^MemAvailable:/ {a=$2; has=1} /^MemFree:/ {f=$2} /^Buffers:/ {b=$2} /^Cached:/ {c=$2} END { if(t) printf "%.1f / %.1f MiB", (t-(has?a:f+b+c))/1024,t/1024; else printf "unknown" }' /proc/meminfo)
+ramdisk=$(df -h /tmp 2>/dev/null | awk 'NR>1 {print $3 " used / " $2; exit}')
+line() { printf ' %s%-9s%s %.44s\n' "$c" "$1" "$d" "$2"; }
+printf '\n %s[=] RouterDesk%s  %sRAM session%s\n' "$c" "$d" "$g" "$d"
+printf '     -----------------------------\n'
+line OS "$os"
+line Board "$board"
+line Kernel "$(uname -r) / $(uname -m)"
+line CPU "$cpu"
+line Clock "$clock"
+line Temp "$temp"
+line Uptime "$uptime"
+line RAM "$ram"
+line /tmp "${ramdisk:-unknown}"
+printf '\n'
