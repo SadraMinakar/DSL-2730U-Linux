@@ -2,7 +2,9 @@
 
 RouterDesk runs on the modem itself: it draws a 480×272 indexed framebuffer, manages files in `/tmp`, and provides a real OpenWrt shell through a PTY. A Python/Tk viewer on a Linux PC displays framebuffer updates and relays the keyboard and mouse. Optional Doom, ClassiCube and NES builds also run on the modem; the PC displays their video and plays supported audio.
 
-![RouterDesk file editor](routerdesk-preview.png)
+![RouterDesk terminal](routerdesk-preview.png)
+![Classicube](classicube-example.png)
+
 
 **Tested hardware:** DSL‑2730U **C1**, ME‑1.00, stock board ID `963281TAVNG`, Broadcom BCM6328B0, 32 MiB RAM, 8 MiB SPI flash. This project uses the OpenWrt `96328avng-generic` profile for its RAM boot. The profile name is not the stock board ID. Other revisions can have entirely different hardware. The author confirmed the desktop update on the physical modem; game performance depends on the workload.
 
