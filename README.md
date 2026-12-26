@@ -179,3 +179,17 @@ sudo apt install python3-pygame fluid-soundfont-gm alsa-utils
 **ClassiCube:** `bash ~/Dlink-linux/routerdesk/build-classicube-lan.sh` downloads and checks the pinned 1.4.0 source and stages the executable and textures. The low-memory build defaults to 320×180. Click the game window to capture the mouse; F8 releases it.
 
 **NES:** `bash ~/Dlink-linux/routerdesk/build-nes-lan.sh` builds and stages the pinned FCEUmm-based emulator. The repository build does not generate a test ROM. Put your own uncompressed iNES/NES 2.0 `.nes` files in `~/Dlink-linux/app-share/nes/`. Click NES **Play** to open the chooser. If there are no ROMs, copy one there and click **Play** again. Alternatively, open a ROM already in the router's `/tmp` via Files. Indexed video is the default, with `NES_LAN_VIDEO_STEP=4` (one transmitted frame per four emulated frames). On the tested modem this raised NES emulation from roughly 55 FPS to a steady 60 FPS in the tested workload, while sending roughly 15 FPS to the PC. Set `NES_LAN_VIDEO_STEP=3` before starting RouterDesk for more frequent picture updates at higher CPU cost. Emulation FPS and transmitted/displayed FPS are different; a video frame cap is not a promise of full emulation speed. The PC viewer accepts `--mute-nes` if audio output is unavailable.
+
+## Credits and upstream sources
+
+| Project | Used for |
+| --- | --- |
+| [OpenWrt contributors](https://github.com/openwrt/openwrt/tree/v19.07.10) and [Linux kernel contributors](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/?h=v4.14.275) | OpenWrt 19.07.10, the BCM63xx platform, and Linux 4.14.275, the base for the guarded RAM boot. RouterDesk's flash guard is a local change, not an upstream feature. |
+| [Paul “LeoNerd” Evans and libvterm contributors](https://www.leonerd.org.uk/code/libvterm/) | libvterm 0.3.3, used for ANSI/VT terminal emulation in the C desktop. |
+| [DejaVu Fonts contributors](https://dejavu-fonts.github.io/) and Bitstream | DejaVu Sans Mono, derived from Bitstream Vera. RouterDesk's small bitmap glyphs are rasterized from this font. |
+| [DoomGeneric contributors](https://github.com/ozkl/doomgeneric/tree/e257a09527062bfb986b6e5e0780839b6cbd5b71) and [id Software](https://github.com/id-Software/DOOM) | The Doom engine and portable backend adapted for RouterDesk's LAN video and audio. Doom game data is supplied separately by the user. |
+| [ClassiCube contributors](https://github.com/ClassiCube/ClassiCube/tree/1.4.0) | ClassiCube 1.4.0, including its software renderer and default texture pack, used by the low-memory LAN port. |
+| [FCEUmm and libretro contributors](https://github.com/libretro/libretro-fceumm/tree/fb919fb6fa881aaa6279b765d480220579e5c606) | The NES emulator core. RouterDesk adds a LAN frontend and a patch to skip display-only work on frames that aren't sent. NES ROMs are supplied by the user. |
+| [Python](https://www.python.org/), [Tcl/Tk](https://www.tcl-lang.org/), [pygame](https://www.pygame.org/), and [Pillow](https://python-pillow.org/) | Python and Tk for the PC desktop viewer, pygame for the Doom viewer, and Pillow to generate the desktop bitmap font. |
+
+Thanks to the upstream authors and maintainers. See `routerdesk-src/vendor/libvterm-LICENSE`, `routerdesk-src/FONT-COPYRIGHT`, and the respective upstream projects for license and copyright notices. This credits section does not replace those notices or grant rights to game data.
